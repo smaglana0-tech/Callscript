@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alto Side Call Desk</title>
+<meta name="claude:search" content="A sales call script dashboard with a Website or Notary toggle. Step through one call from opening to preview and same-call close, and look up objection replies. Clean blue and green layout.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f5;--card:#fff;--ink:#12303b;--mute:#51707c;--line:#cbd9de;--blue:#1459c7;--go:#0b7a4b;--stop:#b3261e;--blank:#ffe79a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1b21;--card:#16272e;--ink:#e6f0f3;--mute:#9bb4bd;--line:#2c444e;--blue:#7fb0ff;--go:#55d39a;--stop:#ff8a80;--blank:#5c4b0c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1b21;--card:#16272e;--ink:#e6f0f3;--mute:#9bb4bd;--line:#2c444e;--blue:#7fb0ff;--go:#55d39a;--stop:#ff8a80;--blank:#5c4b0c}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",Verdana,sans-serif}
+main{max-width:1200px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:200px minmax(0,1fr)}
+header{grid-column:1/-1}h1{margin:0;font-size:26px}header p{margin:0;color:var(--mute)}
+h2{font-size:18px;margin:0 0 8px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+button{cursor:pointer;text-align:left}:focus-visible{outline:3px solid var(--blue)}
+nav{display:flex;flex-direction:column;gap:4px}
+nav button[aria-current=step]{background:var(--blue);border-color:var(--blue);color:var(--card);font-weight:700}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.say{font-size:20px;border-left:5px solid var(--blue);padding:2px 0 2px 12px;margin:0 0 16px}
+.say b,.do b{display:block;font-size:14px;color:var(--mute)}
+.do{color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+mark{background:var(--blank);color:inherit;border-radius:3px;padding:0 3px}
+#mode{margin-top:10px}#mode button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap}.go{border-color:var(--go);color:var(--go);font-weight:700}.no{border-color:var(--stop);color:var(--stop)}
+label{display:block;font-size:14px;margin-bottom:8px}label input,label select,#q{display:block;width:100%}
+details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:700}details p{margin:6px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row;flex-wrap:wrap}}
+</style></head><body>
+<main>
+<header><h1>Alto Side Call Desk</h1><p>One call: send the preview, ask for the sale, close. No appointments or bookings.</p><div class="row" id="mode" role="group" aria-label="Sale type"><button data-m="web">Website sale</button><button data-m="notary">Notary sale</button></div></header>
+<nav id="nav" aria-label="Call steps"></nav>
+<div>
+<section id="script" aria-live="polite"></section>
+<section><h2>Buyer says…</h2><input id="q" placeholder="Search: price, partner, scam, email" aria-label="Search objections"><div id="obj"></div></section>
+</div>
+</main>
+<script>
+const F={name:"Buyer name",business:"Business",rep:"Your name",source:"Listing source",service:"Main service",town:"Town",email:"Buyer email",fee:"Build fee",monthly:"Monthly fee",total:"Total today, with tax",date:"Next charge date"};
+const S=(w,t)=>[w,t];
+const send=S("No link clicks","That's fair. We can skip the link. I can describe the page, or you can check us out first. Which would you prefer?");
+const sendNote="Send only after they say yes. Email permission is not text permission. If they're driving, stop. Never send a payment link disguised as a preview.";
+const price=S("You","It's free to look at. If you want us to build it, it's {fee} once plus {monthly} a month. Can I email the preview to {email} while we're talking?");
+const WEB=[
+["Open",[S("You","Hi {name}, I'm {rep} with Alto Side. We build websites for small businesses, and this is a sales call. I saw {business} on {source} but didn't see a website linked there. We made a sample homepage for you. Want to take a look?"),S("If there's no draft yet","Don't offer one you don't have. Open and check the draft before you dial.")],"Give the required disclosures for the location (opt-out, callback number, recording). If you found a site elsewhere, ask how it works for them."],
+["One question",[S("You","When someone in {town} wants {service}, where do you send them to see your work and ask for a price?"),S("Then","So one page with your work and a quick request button would help. Is that right?")],"Write down their exact words. One question, then pause."],
+["Send preview",[price,send],sendNote],
+["View together",[S("You","Can you open it now? Tell me what you see at the top."),S("Then","Imagine you need {service}. What would you tap first?"),S("Then","What would you change before you'd send a customer here?")],"Wrong preview? Ask them to close it, stop, and verify the link. Note edits that change the price."]];
+const NOT=[
+["Open",[S("You","Hi {name}, I'm {rep} with Alto Side. We build websites for notaries, and this is a sales call. I saw your mobile notary listing in {town}. We made a sample page showing where you travel and how to request a visit. Want to see it?"),S("Office notary","We put your hours and a way to request an appointment on one page."),S("If there's no draft yet","Don't offer one you don't have. Open and check the draft before you dial.")],"Give the required disclosures for the location. Say “we made” only if the team made it. Mention travel only if confirmed."],
+["One question",[S("You","When you're with a signer and another person needs an appointment, what do they do?"),S("Then","What do you usually need to know before you can say yes to a job?"),S("Confirm","You want people to check your area and request a time without interrupting a signing. You'll still confirm each visit. Is that right?")],"Mobile: which towns? Office: walk-ins or appointments? Signing agent: do you want direct inquiries? If they only take assignments and want no public inquiries, thank them and close the record."],
+["Send preview",[price,send],sendNote],
+["View together",[S("You","Imagine someone needs a mobile appointment in {town}. Can you tell whether you cover it?"),S("Then","Tap Request a time. You decide if the location and timing work. Is that how you want to handle it?"),S("Then","Which services, travel details or availability should we correct before you approve the copy?")],"Never enter real signer data or collect IDs. Don't say the site performs notarizations or confirms visits automatically. Don't add services or credentials by guessing."]];
+function close(n){return [
+["Recommend",[n?S("Website and WebCare","Because you handle callbacks yourself, I recommend the website with WebCare. You still decide which visits to accept."):S("Website and WebCare","Because you want {service} requests, I recommend the website with WebCare."),S("If they need to track inquiries","The CRM option shows who asked, when to call and what's still open. Which step would help you most?"),S("Check","It includes [deliverables]. [Exclusions] would be separate. Does that cover what you need?")],n?"Training prices, verify first: website $129 + $24.99 = $153.99 before tax. With CRM $129 + $65 = $194. DIY CRM for an existing site starts at $49 a month. CRM calendar and reminders are self-setup.":"Training prices, verify first: website $149 + $24.99 = $173.99 before tax. Recommend the simplest fit. Never mix campaigns."],
+["Price",[S("You","The build is {fee} once. Today's total is {total}. The next payment is {monthly} on {date}, then monthly. [Explain hosting, later increases and cancellation.]")],"Confirm hosting after month 12. If the quote and checkout don't match, don't let them pay."],
+["Ask for the sale",[S("Ask once, then wait","Would you like to move forward with [plan] today at those terms?"),S("If yes","Great. May I send the checkout and agreement to {email}?"),S("If unsure","What are you unsure about?"),S("After you answer it","Does that resolve it? Would you like to approve [scope] for {total} and proceed to checkout?"),S("If still not ready","That's okay. You have the preview and the price. Reply to my email if you want to go ahead. Thank you, {name}.")],"Stop talking after you ask. Don't offer a time slot or booking. A clear no ends the pitch."],
+["Take payment",[S("You","Please check the business name, total and renewal terms before you complete anything. Enter payment privately and don't read me any numbers or codes. I'll stay on the line.")],"A verbal yes or checkout click is still Pending. Verify successful payment in Stripe AND the signed agreement. Don't ask for a second payment while status is unclear."],
+["Wrap up",[S("Paid","Your payment and agreement are confirmed. We'll contact you about the next step. Where should we send the onboarding details?"),S("Declined","Understood. Thank you for your time.")],"In GHL, log the outcome, preview link, quoted terms, objections and permissions. Mark Won only when paid. Publishing still needs the buyer's approval."]]}
+const C=[
+["That's expensive","Which part feels high, the build or the monthly bill?"],
+["Why pay monthly?","The build pays for creating the site. The monthly plan covers [verified services]."],
+["I only want to pay once","This offer includes ongoing service. Let me check whether an approved one-time option exists."],
+["Can you discount it / pay in parts?","I can check the current offer. I can't promise a different price or schedule."],
+["Someone quoted less","Let's compare pages, edits, hosting and renewals so you judge the same work."],
+["Just email me","Sure. You'll have the preview and price in writing. Which would help most, the breakdown or an example?"],
+["I'm too busy","I'll keep it short. I can leave the preview and price with you, if you'd like."],
+["I need to think","Of course. What still feels uncertain, if anything?"],
+["My partner decides","Can they join now? If not, I'll leave the preview and price for you both."],
+["Is this a scam?","You can verify Alto Side independently. No payment details are needed to view a draft."],
+["Who asked you to build this?","Nobody did. We made a sample to show our work. You haven't ordered anything and owe nothing."],
+["Where did you get my number?","Let me check the source on this record so I answer accurately."],
+["Can you guarantee leads or ranking?","No. I can't promise demand or search position."],
+["Is there a refund? Who owns the site? Can I cancel?","Let's read the written terms together before you pay."],
+["I thought it was free","Sorry I wasn't clearer. The sample is free to view. The website is {fee} once and {monthly} a month."],
+["I already paid / card declined","Please don't pay again or share card details. I'll check the order status."],
+["Not interested","Understood. Thanks for your time. (End. Mark Lost.)"],
+["Stop calling or texting me","I'll record that and stop. Goodbye. (End now. Apply do-not-call across systems.)"],
+["Wrong number / delete my info / don't record","Understood. (Stop. Correct the record or route the privacy request. Don't keep pitching.)"]];
+const WO=[
+["I have a website","What do you like about it? Is anything hard for customers on a phone?"],
+["Facebook or Google works fine","That may be enough. How do you handle quote requests now?"],
+["I only take referrals","A referred customer may still want to see photos or service areas first."],
+["I don't want another inbox","Where do you already check messages? Let's verify requests can go there."]];
+const NO=[
+["Signing services send me work","If you only take assignments, you may not need a public site. Are direct inquiries something you want?"],
+["I'm already in a directory","A directory can introduce you. A page can explain travel areas and appointment requests."],
+["I'm mobile only","We can show towns served without publishing your home address."],
+["My travel fee varies","We can leave the amount off and ask visitors to confirm the trip with you."],
+["I can't take same-day jobs","We can say requests need advance confirmation."],
+["My commission is pending","Let's hold any claim that you're available until you confirm your status. (Pause the sale.)"],
+["No instant bookings / double booking","Visitors request a time and you confirm it. Let's verify calendar sync before offering live availability."],
+["I already use a calendar","Which tool do you want to keep? We can check your existing link."],
+["Can people upload IDs?","We won't collect IDs through the preview. Any document process needs separate review."],
+["Does this handle online notarization?","This is a website offer. We'd need to verify any separate provider and connection."],
+["Will you set everything up?","The self-service option leaves calendar and reminder setup to you. I can check assisted setup."]];
+const X=[
+["I'm ready but nervous","Let's go over the one risk you're most concerned about. Then would you like to proceed or take more time?"],
+["The total looks wrong","Please stop before submitting. Which line differs from what you expected?"],
+["Can I pay after launch?","I can only offer the payment schedule in the agreement."],
+["I'm not clicking that link","Please verify the sender and checkout through a trusted company contact first."],
+["I don't like the design","Which part feels wrong for your business?"],
+["Can it launch tomorrow?","I need to verify capacity, content and domain access before committing."]];
+const $=id=>document.getElementById(id);let step=0,mode="web",steps,O;
+function setMode(m){mode=m;const n=m=="notary";steps=(n?NOT:WEB).concat(close(n));O=(n?NO:WO).concat(C,X);step=0;
+document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m==m));
+try{localStorage.setItem("mode",m)}catch(e){}render()}
+const esc=s=>s.replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const fill=s=>esc(s).replace(/\{(\w+)\}/g,(m,k)=>"<mark>"+F[k]+"</mark>").replace(/\[([^\]]+)\]/g,"<mark>$1</mark>");
+function render(){
+$("nav").innerHTML=steps.map((s,i)=>`<button data-i="${i}" ${i==step?'aria-current="step"':''}>${i+1}. ${s[0]}</button>`).join("");
+const [t,lines,note]=steps[step];
+$("script").innerHTML=`<h2>${step+1}. ${t} (${mode=="web"?"website":"notary"})</h2>`+lines.map(l=>`<p class="say"><b>${l[0]}</b>${fill(l[1])}</p>`).join("")+`<p class="do"><b>Before moving on</b>${note}</p><div class="row">${step?'<button data-i="'+(step-1)+'">Back</button>':''}${step<steps.length-1?'<button class="go" data-i="'+(step+1)+'">Next step</button>':''}</div>`;
+objections()}
+function objections(){const q=$("q").value.toLowerCase(),open=new Set([...document.querySelectorAll("#obj details[open] summary")].map(e=>e.textContent));
+const hit=O.filter(o=>(o[0]+o[1]).toLowerCase().includes(q));
+$("obj").innerHTML=hit.map(o=>`<details ${open.has(o[0])?"open":""}><summary>${esc(o[0])}</summary><p>${fill(o[1])}</p></details>`).join("")||"<p>No match. Say you'll check, and don't promise anything.</p>"}
+$("q").addEventListener("input",objections);
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.m)setMode(b.dataset.m);else if(b.dataset.i!==undefined){step=+b.dataset.i;render()}});
+let m="web";try{m=localStorage.getItem("mode")||"web"}catch(e){}
+setMode(m=="notary"?"notary":"web");
+</script>
+</body></html>
